@@ -125,7 +125,7 @@ at the next month's close, so September's number is final on Nov 3.
 | 3. A half-page note to the finance lead | [docs/note_to_finance_lead.md](docs/note_to_finance_lead.md) |
 | 4. What I'd do next | [docs/next_steps.md](docs/next_steps.md) |
 | 5. How to run it, the decisions I made and how I used AI tools | This README |
-| How I'd load the feeds incrementally in production | [docs/production.md](docs/production.md) |
+| How I'd load the feeds incrementally in production | [In this README](#loading-the-feeds-incrementally-in-production), with the longer version in [docs/production.md](docs/production.md) |
 
 Also in `docs/`: [data_issues.md](docs/data_issues.md), the known problems in the files, and
 [brief.md](docs/brief.md), the original brief, word for word.
@@ -161,6 +161,44 @@ definition, and then run `dbt build` to check the numbers yourself.
 - **Any build can be pinned to a moment with `as_of`.** Rows loaded later are left out, and an account
   archived or deleted later is still active at that moment.
 
+## Loading the feeds incrementally in production
+
+Right now nothing is incremental: every build reads the whole files, which is fine at this size. In
+production, each feed would land in a raw table as it arrives. I'd keep every delivery exactly as it
+came, in a dated folder that moves to an archive once it's loaded, so I can always rebuild everything
+from scratch. Then I'd handle each feed by how it arrives.
+
+- **Appointments** come as a load log, with a new row every time an appointment changes, so this is
+  where incremental models pay off. The rows would load into an incremental model
+  (`materialized='incremental'`). It only reads rows with a `_loaded_at` later than the newest one it
+  already has, going back a short window to catch rows that commit late. A hash of each row as the
+  `unique_key` stops re-read rows and exact copies from going in twice. The history model then
+  rebuilds only the appointments that got a new row, replacing all their versions
+  (`incremental_strategy='delete+insert'`, `unique_key='appointment_id'`). That's because a new row
+  can end the previous version, or turn out to be an old state that loaded late. The
+  one-row-per-appointment table is merged on `appointment_id`, and it still takes the furthest stage,
+  not the newest row.
+- **CRM contacts** come as a full export and then exports of what changed. I'd land each export as it
+  came and map every export's columns to one fixed set in staging. That way a renamed column stops
+  the load instead of quietly losing links, which is how Marketing's query lost 109 of them. Then I'd
+  merge into the current contacts on `id` (`incremental_strategy='merge'`), keeping the version with
+  the latest `updated_at`.
+- **Clients** have one row per account, so I'd expect each delivery to be a full copy, with nothing
+  to append. A snapshot fits that better, and I've built it: `snp_ehr_clients` keeps every version of
+  each account.
+- **Appointment types** are only 8 rows, so I'd rebuild them in full every time.
+  `snp_ehr_appointment_types`, also built, keeps their history.
+- **People and the monthly numbers** would still rebuild in full on every run. A new account can link
+  two existing people into one, and the monthly table is tiny. A third snapshot,
+  `snp_first_appointments_monthly`, keeps the number reported at each close and the final one a month
+  later.
+
+On the incremental models I'd set `on_schema_change='fail'`, so if a model's columns change, the run
+stops instead of quietly leaving the new column out. After a change of logic,
+`dbt build --full-refresh` rebuilds them from the raw tables. A scheduled `dbt build` would run after
+each load, with source freshness checks to catch a feed that stops arriving. There's a longer version
+in [docs/production.md](docs/production.md), including how the snapshots date each version.
+
 ## Project structure
 
 ```
@@ -189,3 +227,34 @@ definition, and then run `dbt build` to check the numbers yourself.
 
 ## How I used AI tools
 
+I used Claude Code, Anthropic's coding assistant, in VS Code. The plan and the design of the dbt models
+are mine. I brainstormed ideas with Claude along the way and asked it to write the code.
+
+- **Getting to know the data.** Before writing any models, I had Claude profile the five files and the
+  two queries. I went through what it found one file at a time, and kept asking questions until each
+  problem made sense to me, like the rows that load out of order, the renamed column in the CRM export
+  and the duplicate accounts.
+- **Planning and design.** I planned how to solve this and designed the dbt models, including the
+  layers and the order to build them in. I brainstormed with Claude to get there, talking through
+  different ways to approach the problem and the trade-offs between them, and then picked what to go
+  with.
+- **The code.** I asked Claude to write the code for my design, one step at a time: the models,
+  macros, tests, snapshots, the recount and the validation script. After each step I went over it,
+  asked it to look for holes and fix them, and only then had it commit.
+- **Decisions.** For each part of the definition, I brainstormed the options with Claude, including
+  what each one would do to September's number. I pushed back where something didn't sit right with
+  me, like whether deleted appointments should count, or why a client seen in July could count in
+  September. The final calls are mine. Keeping every delivery and adding the snapshots came from my
+  own questions about what happens when a new file replaces an old one.
+- **Checking it.** Claude got numbers wrong more than once while explaining things to me, so I had it
+  check every number against the models or the raw files before it went into a document. On top of
+  that:
+  - a test fails the build if a number in the docs stops matching the models
+  - the validation script proves every custom test can fail
+  - the recount gets to 394 without using any model
+  - I had Claude clone this repo fresh on Windows and in an Ubuntu container, follow this README, and
+    confirm it gets the same results
+- **Writing.** Claude drafted this README and the docs. I set the structure and the tone, and asked
+  it to write the way I'd explain things out loud.
+- **The data.** The brief says the data is synthetic, so I was fine letting Claude read the files.
+  With real patient data, I'd only use an AI tool that's been approved for that.
