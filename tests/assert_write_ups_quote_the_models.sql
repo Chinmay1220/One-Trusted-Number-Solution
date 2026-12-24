@@ -93,10 +93,10 @@ expected as (
     select 'latest' as moment, 'README.md' as document, unnest([
         ['Finance''s query (EHR accounts)', '#' || (select count(*) from {{ ref('baseline_finance_clients') }})],
         ['Marketing''s query (CRM contacts)', '#' || (select count(*) from {{ ref('baseline_marketing_contacts') }})],
-        ['1AC: people with a completed initial assessment', '#' || (select first_appointments_completed from month_numbers)],
+        ['1AC: unique clients with a completed initial assessment', '#' || (select first_appointments_completed from month_numbers)],
         ['New clients', '#' || (select new_client_first_appointments from month_numbers)],
         ['Returning clients', '#' || (select returning_client_first_appointments from month_numbers)],
-        ['1AB: people with an initial assessment booked', '#' || (select first_appointments_booked from month_numbers)],
+        ['1AB: unique clients with an initial assessment booked', '#' || (select first_appointments_booked from month_numbers)],
         ['Initial assessments still awaiting a status', '#' || (select assessments_awaiting_status from month_numbers)],
         ['1AC as it stood at Finance''s close (Oct 3)', '#' || (
             select trusted_at_close from {{ ref('rpt_monthly_comparison') }}

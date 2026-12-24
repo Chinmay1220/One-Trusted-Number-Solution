@@ -2,63 +2,319 @@
 
 Finance and Marketing both report "first appointments" for September 2026, but Finance's query gives
 369 and Marketing's gives 234. I rebuilt the number in dbt on DuckDB, traced every difference between
-the two queries, and picked one definition that works for both teams. The answer: **394 people had a
-completed initial assessment in September 2026**, 374 of them new clients and 20 returning.
+the two queries, and picked one definition that works for both teams. The answer: **394 clients had a
+completed initial assessment in September 2026**, 374 of them new and 20 returning.
+
+## The sources
+
+The brief comes with five data files and the two teams' queries. I never edit any of them: every fix
+happens in dbt, on top of the raw files.
+
+| File | What it holds | Rows |
+|---|---|---|
+| `ehr_clients.csv` | Client accounts in the EHR, the clinic's patient records system | 42,856 |
+| `ehr_appointments.csv` | A load log of appointments, with a new row every time one changes | 182,903 rows for 93,961 appointments |
+| `ehr_appointment_types.csv` | The appointment types. Types 101 and 102 are initial assessments | 8 |
+| `crm_contacts_full_2026-09-14.csv` | Marketing's CRM contacts, a full export taken on Sep 14 | 52,983 |
+| `crm_contacts_incremental_2026-09-15_2026-10-31.csv` | CRM contacts created or changed after that | 7,916 |
+
+The two queries:
+
+- **Finance** ([finance_first_appointments.sql](queries/finance_first_appointments.sql)) counts EHR
+  accounts with a completed initial assessment in September, using the data as it stood at its
+  month-end close on Oct 3. It gives **369**.
+- **Marketing** ([marketing_first_appointments.sql](queries/marketing_first_appointments.sql)) counts
+  CRM contacts whose first one-to-one visit of any type was in September. It gives **234**.
+
+The data has problems that trip up both queries. The biggest ones:
+
+- the incremental CRM export renamed its link to the EHR from `ehr_client_id` to `ehr_patient_id`
+- some appointments have an old row that loaded after a newer one, which hides their real status
+- some clients have more than one EHR account: 42,856 accounts belong to 42,248 unique clients
+- visit results keep being recorded after the month-end close, so each month's number rose 3 to 8% in
+  the month after its close
+
+All 41 problems are listed in [docs/data_issues.md](docs/data_issues.md).
+
+## How it's set up
+
+```mermaid
+flowchart LR
+    raw["5 raw CSV files"] --> stg["Staging: 4 models"]
+    stg --> inter["Intermediate: 5 models"]
+    inter --> marts["Marts: 4 models"]
+    marts --> rpt["Reports: 9 models"]
+    raw -->|original queries rebuilt| rpt
+    raw --> snp["Snapshots: 3"]
+    marts --> snp
+```
+
+- **Staging** cleans each file: proper types and timestamps, one format for phone numbers and emails,
+  and the CRM's renamed column mapped back. It flags problems instead of dropping rows. Only exact
+  copies of rows are removed.
+- **Intermediate** does the hard parts: each appointment's real state, even when its rows load out of
+  order, each CRM contact's latest version, and duplicate accounts grouped so each client counts once.
+- **Marts** are the tables to count from. `first_appointments_monthly` has the numbers for every month.
+- **Reports** explain the number: both original queries rebuilt as written, a bridge from each team's
+  number to 394, and what each definition choice would do to it.
+- **Snapshots** keep the history that a new delivery of the files would overwrite.
+
+## How I solved it
+
+1. **Profiled the five files** and found 41 data problems, 20 of which can change the number.
+2. **Took both queries apart** one filter at a time, and rebuilt them in dbt exactly as written, so
+   they still give 369 and 234.
+3. **Built the layers above,** one at a time, checking each one before starting the next.
+4. **Chose one definition,** and worked out what every other option would do to September.
+5. **Built a bridge from each team's number to 394,** one change at a time, with every client each
+   change adds or removes listed by id.
+6. **Tested it.** 201 data tests and 7 unit tests run on every build, a script proves each test
+   catches what it's meant to catch, and a recount straight from the raw files matches every month.
+7. **Added snapshots** to keep the history, and checked that this README works from a fresh clone on
+   Windows and Ubuntu.
+
+## The numbers
+
+Finance's query counts EHR accounts, and Marketing's counts CRM contacts. The trusted number counts
+unique clients, so a client with two accounts or two contacts counts once.
+
+| | Finance | Marketing |
+|---|---|---|
+| Original query | 369 (EHR accounts) | 234 (CRM contacts) |
+| Bugs fixed | +7 | +133 |
+| Definition choices | 0 | +27 |
+| Changes after Finance's close | +18 | n/a |
+| **Trusted number** | **394 (unique clients)** | **394 (unique clients)** |
+
+### Finance: from 369 to 394
+
+Finance's query is close. Its gap is three small bugs, plus changes after its close. The count is of
+EHR accounts until it switches to unique clients. In September the switch changes nothing, because no
+two of these accounts belong to the same client.
+
+| What changed | Change | Count after |
+|---|---|---|
+| Finance's query, pulled at the close on Oct 3 | | 369 (EHR accounts) |
+| Months counted in New York time, not UTC | 8 added, 1 removed | 376 |
+| Completed visits hidden by rows that loaded out of order | 2 added | 378 |
+| Test accounts left out | 2 removed | 376 |
+| Unique clients instead of accounts, and deleted accounts left out | no change | 376 (unique clients) |
+| **Trusted number at Finance's close (Oct 3)** | | **376** |
+| Visits documented after the close | 22 added, 3 removed | 395 |
+| An account deleted after the close | 1 removed | 394 |
+| **Trusted number now** | | **394** |
+
+### Marketing: from 234 to 394
+
+Most of Marketing's gap is one bug: the renamed CRM column, which loses 109 links when the two exports
+are combined by column name. The rest is two smaller bugs and five definition choices. The count is of
+CRM contacts until it switches to unique clients.
+
+| What changed | Change | Count after |
+|---|---|---|
+| Marketing's query, using every row in the files | | 234 (CRM contacts) |
+| Both CRM exports read correctly, so no links are lost | 109 added | 343 |
+| A status hidden by rows that loaded out of order | 1 added | 344 |
+| Deleted appointments not counted as visits | 26 added, 3 removed | 367 |
+| **After the bug fixes** | | **367** |
+| Unique clients instead of contacts | 8 fewer, since 8 clients had two contacts each | 359 (unique clients) |
+| First visit on any of the client's accounts | 1 added, 4 removed | 356 |
+| Deleted accounts left out | 1 removed | 355 |
+| No CRM contact needed | 21 added | 376 |
+| Initial assessments in the month, not first-ever visits | 18 added | 394 |
+| **Trusted number** | | **394** |
+
+### September at a glance
+
+| September 2026 | Number |
+|---|---|
+| **1AC: unique clients with a completed initial assessment** | **394** |
+| New clients | 374 |
+| Returning clients | 20 |
+| 1AB: unique clients with an initial assessment booked | 587 |
+| Initial assessments still awaiting a status | 43 |
+| 1AC as it stood at Finance's close (Oct 3) | 376 |
+| Finance's query (EHR accounts) | 369 |
+| Marketing's query (CRM contacts) | 234 |
+
+394 uses every row in the files. A month's number becomes final at the next month's close, so
+September's is final on Nov 3. [docs/reconciliation.md](docs/reconciliation.md) goes through every
+step, and `rpt_reconciliation_changes` lists every client each step adds or removes.
+
+## Decisions
+
+- **Months are in New York time,** as the brief's glossary says.
+- **An appointment's state is the furthest stage it reached** (booked, then a status, then deleted),
+  not the row that loaded last.
+- **Unique clients, not accounts.** Accounts with the same name and birth date that share a phone or
+  an email belong to one client.
+- **Returning clients count,** and they're shown separately.
+- **Some records are left out:** test and staff accounts, deleted accounts and deleted appointments.
+  Each one keeps a flag saying why.
+- **An assessment with no status yet isn't counted as completed.** How many are still waiting is shown
+  with every month.
+- **No CRM contact is needed.** Visits are recorded in the EHR.
+- **The extract was taken on Nov 1, 2026 at 06:00 UTC.** Finance closed on Oct 3 at 12:00 UTC, and I
+  assumed every month closes on the 3rd at that time. A month's number is preliminary at its close and
+  final at the next one.
+
+[docs/definition.md](docs/definition.md) explains each decision and what the other options would give.
+
+## Loading the feeds incrementally in production
+
+Right now every build reads the whole files, which is fine at this size. In production I'd keep every
+delivery exactly as it arrived, in dated folders, and handle each feed by how it arrives:
+
+- **Appointments** come as a log of changes, so each run would only read the rows that arrived since
+  the last one, and update just the appointments they touch.
+- **CRM contacts** come as a full export and then exports of changes. Every export would be mapped to
+  one fixed set of columns, so a renamed column stops the load instead of losing links, and each
+  contact would keep its latest version.
+- **Clients and appointment types** have one row per account or type, so I'd expect each delivery to
+  be a full copy. They'd be rebuilt each time, with the snapshots keeping their history. Both
+  snapshots are already built.
+- **The grouping of accounts into clients, and the monthly numbers,** would be rebuilt in full on every
+  run. They're small, and a new account can show that two clients are really one. A third snapshot
+  keeps the number reported at each close.
+
+A scheduled build would run after each load, with a check that warns when a feed stops arriving.
+[docs/production.md](docs/production.md) has the details.
+
+## How I used AI tools
+
+I used Claude Code, Anthropic's coding assistant, in VS Code. The plan and the design of the dbt models
+are mine. I brainstormed ideas with Claude along the way and asked it to write the code.
+
+- **Understanding the data:** I had Claude profile the files and the queries, and went through the
+  findings one file at a time until each problem made sense to me.
+- **Design and decisions:** I planned the approach and designed the models, brainstorming the options
+  and trade-offs with Claude. The final calls are mine, including the ones where I pushed back, like
+  whether deleted appointments should count.
+- **Code:** Claude wrote the code for my design, one step at a time. I went over each step and had it
+  look for holes before committing.
+- **Checking:** Claude got numbers wrong more than once, so I had it check every number against the
+  models, and a test now fails the build if the docs and the models disagree.
+- **Writing:** Claude drafted this README and the docs. I set the structure and the tone.
+- **The data:** it's synthetic. With real patient data, I'd only use an AI tool that's been approved
+  for that.
+
+## Deliverables
+
+| What the brief asks for | Where it is |
+|---|---|
+| 1. dbt staging and mart models, with tests | [models/](models/), [tests/](tests/), [macros/](macros/), [seeds/](seeds/) and [snapshots/](snapshots/), explained in [docs/how_it_is_built.md](docs/how_it_is_built.md) |
+| 2. A reconciliation of the two numbers | [docs/reconciliation.md](docs/reconciliation.md) |
+| 2. The definition I'd use | [docs/definition.md](docs/definition.md) |
+| 3. A half-page note to the finance lead | [docs/note_to_finance_lead.md](docs/note_to_finance_lead.md) |
+| 4. What I'd do next | [docs/next_steps.md](docs/next_steps.md) |
+| 5. How to run it, the decisions I made and how I used AI tools | This README |
+| How I'd load the feeds incrementally in production | [In this README](#loading-the-feeds-incrementally-in-production), with more in [docs/production.md](docs/production.md) |
+
+Also in `docs/`: [data_issues.md](docs/data_issues.md), the known problems in the files, and
+[brief.md](docs/brief.md), the original brief, word for word. If you're reviewing, I'd start with the
+note to the finance lead, then the reconciliation and the definition.
 
 ## Getting started
 
-You'll need Python 3.11 or later (I've run it on 3.12 and 3.14). DuckDB and its command-line tool come
-with the Python packages, so there's no database server or cloud account to set up.
+You'll need Python 3.11 or later and git. DuckDB comes with the Python packages, so there's no database
+server or cloud account to set up.
 
-Clone the repo and run these from its folder.
+**Step 1. Check your Python version.** It should say 3.11 or later.
 
 On Windows (PowerShell):
 
 ```powershell
+python --version
+```
+
+On macOS or Linux:
+
+```bash
+python3 --version
+```
+
+**Step 2. Clone the repo and go into its folder.**
+
+```
+git clone https://github.com/Chinmay1220/One-Trusted-Number-Solution.git
+cd One-Trusted-Number-Solution
+```
+
+**Step 3. Create a virtual environment,** so the project's packages stay separate from the rest of
+your machine.
+
+On Windows:
+
+```powershell
 python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-dbt deps
-dbt build
 ```
 
 On macOS or Linux:
 
 ```bash
 python3 -m venv .venv
+```
+
+**Step 4. Activate it.**
+
+On Windows:
+
+```powershell
+.venv\Scripts\activate
+```
+
+On macOS or Linux:
+
+```bash
 source .venv/bin/activate
+```
+
+**Step 5. Install the Python packages:** dbt, its DuckDB adapter, DuckDB and DuckDB's command-line
+tool, at the versions I pinned.
+
+```
 pip install -r requirements.txt
+```
+
+**Step 6. Install the dbt package the project uses** (dbt_utils).
+
+```
 dbt deps
+```
+
+**Step 7. Build everything and run the tests.**
+
+```
 dbt build
 ```
 
-A few things that can get in the way:
+It builds every model and snapshot into `one_trusted_number.duckdb` and runs all the tests. It should
+finish with no errors and 15 warnings. Each warning is a known data problem at its current size.
 
-- On Ubuntu or Debian, `python3 -m venv` fails until the venv module is installed:
-  `sudo apt install python3-venv`.
-- Check your version with `python3 --version` (`python --version` on Windows). On a Mac, the `python3`
-  that comes with Apple's developer tools may be older than 3.11. If it is, install Python from
-  python.org or Homebrew.
-- On Windows, clone into a short path, under about 90 characters. dbt writes some files 160 characters
-  deep inside the repo, and once a full path goes past 260 characters, a standard Windows setup can't
-  delete the folder from PowerShell. The build itself still works.
-- If PowerShell won't run the activation script, run `Set-ExecutionPolicy -Scope Process RemoteSigned`
-  and activate again. It only applies to that window.
-
-`dbt build` builds every model and snapshot into `one_trusted_number.duckdb` and runs all the tests. It
-should finish with no errors and 15 warnings. Each warning is a known data problem at its current size.
-They're all listed in `rpt_data_quality`, and each one turns into an error if its problem grows.
-
-To see the numbers:
+**Step 8. See the numbers.**
 
 ```
 duckdb one_trusted_number.duckdb -line -c "select * from first_appointments_monthly where month = '2026-09-01'"
 duckdb one_trusted_number.duckdb -c "select bridge, step_order, step, added, removed, count_after from rpt_reconciliation order by bridge, step_order"
 ```
 
-`-line` prints one column per line, so nothing gets cut off in a narrow window.
+The first shows September's numbers, one per line. The second shows both bridges, step by step.
 
-Other things you can run:
+<details>
+<summary><b>If something gets in the way</b></summary>
+
+- On a Mac, the `python3` that comes with Apple's developer tools may be older than 3.11. If it is,
+  install Python from python.org or Homebrew.
+- On Windows, clone into a short path, under about 90 characters. dbt writes some files 160 characters
+  deep inside the repo, and once a full path goes past 260 characters, a standard Windows setup can't
+  delete the folder from PowerShell. The build itself still works.
+- If PowerShell won't run the activation script, run `Set-ExecutionPolicy -Scope Process RemoteSigned`
+  and activate again. It only applies to that window.
+
+</details>
+
+<details>
+<summary><b>More things you can run</b></summary>
 
 - **The original queries:** `duckdb -f queries/finance_first_appointments.sql`, and the same for
   Marketing's. The brief's `duckdb < file` works in bash but not in PowerShell.
@@ -74,187 +330,4 @@ Other things you can run:
   [analyses/check_first_appointments_from_scratch.sql](analyses/check_first_appointments_from_scratch.sql).
   How to run it is at the top of the file.
 
-## The results
-
-| September 2026 | Number |
-|---|---|
-| Finance's query (EHR accounts) | 369 |
-| Marketing's query (CRM contacts) | 234 |
-| **1AC: people with a completed initial assessment** | **394** |
-| New clients | 374 |
-| Returning clients | 20 |
-| 1AB: people with an initial assessment booked | 587 |
-| Initial assessments still awaiting a status | 43 |
-| 1AC as it stood at Finance's close (Oct 3) | 376 |
-
-394 is the latest number, using every row in the files. Under my definition a month only becomes final
-at the next month's close, so September's number is final on Nov 3.
-
-### Why 369 and 234 differ
-
-| | Finance | Marketing |
-|---|---|---|
-| Original query | 369 | 234 |
-| Bugs fixed | +7 | +133 |
-| Definition choices | 0 | +27 |
-| Changes after Finance's close | +18 | n/a |
-| **Trusted number** | **394** | **394** |
-
-- **Finance's query is close.** It cuts months in UTC instead of New York time (8 added, 1 removed),
-  misses 2 completed visits hidden by rows that loaded out of order, and counts 2 test accounts. With
-  those fixed it gives 376, the trusted number at Finance's close. Visits documented after the close add
-  19 more people, and an account deleted since then takes away 1.
-- **Most of Marketing's gap is one bug.** The incremental CRM export calls its EHR link
-  `ehr_patient_id` instead of `ehr_client_id`, so combining the two exports by column name loses every
-  link in it: 109 contacts. The query also counts deleted appointments as visits (26 added and 3
-  removed once they're left out) and misses 1 hidden status. Then its definition differs in five ways:
-  it counts contacts instead of people (−8), looks for a first visit on one account instead of any
-  (+1, −4), keeps deleted accounts (−1), needs a CRM contact (+21), and counts first-ever visits instead
-  of initial assessments (+18).
-
-[docs/reconciliation.md](docs/reconciliation.md) goes through both bridges one step at a time, and
-`rpt_reconciliation_changes` lists every person each step adds or removes, by id.
-
-## What's in this repo
-
-| What the brief asks for | Where it is |
-|---|---|
-| 1. dbt staging and mart models, with tests | [models/](models/), [tests/](tests/), [macros/](macros/), [seeds/](seeds/) and [snapshots/](snapshots/), explained in [docs/how_it_is_built.md](docs/how_it_is_built.md) |
-| 2. A reconciliation of the two numbers | [docs/reconciliation.md](docs/reconciliation.md) |
-| 2. The definition I'd use | [docs/definition.md](docs/definition.md) |
-| 3. A half-page note to the finance lead | [docs/note_to_finance_lead.md](docs/note_to_finance_lead.md) |
-| 4. What I'd do next | [docs/next_steps.md](docs/next_steps.md) |
-| 5. How to run it, the decisions I made and how I used AI tools | This README |
-| How I'd load the feeds incrementally in production | [In this README](#loading-the-feeds-incrementally-in-production), with the longer version in [docs/production.md](docs/production.md) |
-
-Also in `docs/`: [data_issues.md](docs/data_issues.md), the known problems in the files, and
-[brief.md](docs/brief.md), the original brief, word for word.
-
-If you're reviewing, I'd start with the note to the finance lead, then read the reconciliation and the
-definition, and then run `dbt build` to check the numbers yourself.
-
-## Decisions and assumptions
-
-- **The extract was taken on 2026-11-01 at 06:00 UTC** (1 am in New York). 2,026 archive dates and 27
-  CRM updates carry exactly that time, and no status or deletion is later. Rows loaded after it, up to
-  Nov 21, are kept: 19 of them record a status or a deletion from before it.
-- **Finance closes on Oct 3 at 12:00 UTC**, the cut-off in Finance's query. I assumed every month
-  closes on the 3rd of the next month at that time.
-- **Months are in New York time,** as the glossary says. The database session runs in UTC and every New
-  York date is converted explicitly, so the numbers don't depend on the machine you run it on.
-- **An appointment's state is the furthest stage it reached** (booking, then status, then deletion),
-  not its latest row. 246 appointments have a booking row that loaded after their status, and 3 have a
-  status row that loaded after their deletion.
-- **Accounts with the same name and birth date that share a phone or an email are one person.** That
-  turns 42,856 accounts into 42,248 people. Test accounts are never matched. 4 pairs that match only on
-  name and birth date stay separate until someone decides them in `seeds/person_match_overrides.csv`;
-  merging them wouldn't change September.
-- **Some records are left out of every number:** test accounts, other `@clinic.internal` accounts,
-  accounts from the moment they're deleted, and deleted appointments. Nothing is thrown away, though.
-  Each excluded record keeps a flag saying why.
-- **An assessment with no status yet doesn't count as completed.** How many are still waiting is shown
-  with every month.
-- **Returning clients count.** Type 102 is in the EHR's own `initial_assessment` category, and it's
-  reported in the returning split.
-- **No CRM contact is needed.** Visits live in the EHR, and 2,429 real client accounts have no live CRM
-  contact.
-- **Any build can be pinned to a moment with `as_of`.** Rows loaded later are left out, and an account
-  archived or deleted later is still active at that moment.
-
-## Loading the feeds incrementally in production
-
-Right now nothing is incremental: every build reads the whole files, which is fine at this size. In
-production, each feed would land in a raw table as it arrives. I'd keep every delivery exactly as it
-came, in a dated folder that moves to an archive once it's loaded, so I can always rebuild everything
-from scratch. Then I'd handle each feed by how it arrives.
-
-- **Appointments** come as a load log, with a new row every time an appointment changes, so this is
-  where incremental models pay off. The rows would load into an incremental model
-  (`materialized='incremental'`). It only reads rows with a `_loaded_at` later than the newest one it
-  already has, going back a short window to catch rows that commit late. A hash of each row as the
-  `unique_key` stops re-read rows and exact copies from going in twice. The history model then
-  rebuilds only the appointments that got a new row, replacing all their versions
-  (`incremental_strategy='delete+insert'`, `unique_key='appointment_id'`). That's because a new row
-  can end the previous version, or turn out to be an old state that loaded late. The
-  one-row-per-appointment table is merged on `appointment_id`, and it still takes the furthest stage,
-  not the newest row.
-- **CRM contacts** come as a full export and then exports of what changed. I'd land each export as it
-  came and map every export's columns to one fixed set in staging. That way a renamed column stops
-  the load instead of quietly losing links, which is how Marketing's query lost 109 of them. Then I'd
-  merge into the current contacts on `id` (`incremental_strategy='merge'`), keeping the version with
-  the latest `updated_at`.
-- **Clients** have one row per account, so I'd expect each delivery to be a full copy, with nothing
-  to append. A snapshot fits that better, and I've built it: `snp_ehr_clients` keeps every version of
-  each account.
-- **Appointment types** are only 8 rows, so I'd rebuild them in full every time.
-  `snp_ehr_appointment_types`, also built, keeps their history.
-- **People and the monthly numbers** would still rebuild in full on every run. A new account can link
-  two existing people into one, and the monthly table is tiny. A third snapshot,
-  `snp_first_appointments_monthly`, keeps the number reported at each close and the final one a month
-  later.
-
-On the incremental models I'd set `on_schema_change='fail'`, so if a model's columns change, the run
-stops instead of quietly leaving the new column out. After a change of logic,
-`dbt build --full-refresh` rebuilds them from the raw tables. A scheduled `dbt build` would run after
-each load, with source freshness checks to catch a feed that stops arriving. There's a longer version
-in [docs/production.md](docs/production.md), including how the snapshots date each version.
-
-## Project structure
-
-```
-.
-├── README.md
-├── requirements.txt      Python packages
-├── dbt_project.yml       dbt settings: folders, variables, which models are views or tables
-├── profiles.yml          the DuckDB connection
-├── packages.yml          dbt_utils (package-lock.yml pins its version)
-├── data/                 the five raw files from the brief, unchanged
-├── queries/              Finance's and Marketing's original queries, unchanged
-├── models/
-│   ├── staging/          one model per raw file: types cast, values cleaned, problems flagged
-│   ├── intermediate/     appointment history and state, CRM contacts, people
-│   ├── marts/            the trusted tables, including first_appointments_monthly
-│   └── reports/          the original queries rebuilt, the bridges, the definition options,
-│                         every month compared, and the data-quality list
-├── snapshots/            history of the clients and types files, and of the monthly numbers
-├── seeds/                decisions on possible duplicate people
-├── macros/               shared SQL: timestamps, phone numbers, snapshot guards
-├── tests/                tests of rules that span models
-├── analyses/             September recounted from the raw files, without the models
-├── validation/           a script that breaks each test on purpose to prove it can fail
-└── docs/                 the write-ups and the original brief
-```
-
-## How I used AI tools
-
-I used Claude Code, Anthropic's coding assistant, in VS Code. The plan and the design of the dbt models
-are mine. I brainstormed ideas with Claude along the way and asked it to write the code.
-
-- **Getting to know the data.** Before writing any models, I had Claude profile the five files and the
-  two queries. I went through what it found one file at a time, and kept asking questions until each
-  problem made sense to me, like the rows that load out of order, the renamed column in the CRM export
-  and the duplicate accounts.
-- **Planning and design.** I planned how to solve this and designed the dbt models, including the
-  layers and the order to build them in. I brainstormed with Claude to get there, talking through
-  different ways to approach the problem and the trade-offs between them, and then picked what to go
-  with.
-- **The code.** I asked Claude to write the code for my design, one step at a time: the models,
-  macros, tests, snapshots, the recount and the validation script. After each step I went over it,
-  asked it to look for holes and fix them, and only then had it commit.
-- **Decisions.** For each part of the definition, I brainstormed the options with Claude, including
-  what each one would do to September's number. I pushed back where something didn't sit right with
-  me, like whether deleted appointments should count, or why a client seen in July could count in
-  September. The final calls are mine. Keeping every delivery and adding the snapshots came from my
-  own questions about what happens when a new file replaces an old one.
-- **Checking it.** Claude got numbers wrong more than once while explaining things to me, so I had it
-  check every number against the models or the raw files before it went into a document. On top of
-  that:
-  - a test fails the build if a number in the docs stops matching the models
-  - the validation script proves every custom test can fail
-  - the recount gets to 394 without using any model
-  - I had Claude clone this repo fresh on Windows and in an Ubuntu container, follow this README, and
-    confirm it gets the same results
-- **Writing.** Claude drafted this README and the docs. I set the structure and the tone, and asked
-  it to write the way I'd explain things out loud.
-- **The data.** The brief says the data is synthetic, so I was fine letting Claude read the files.
-  With real patient data, I'd only use an AI tool that's been approved for that.
+</details>
