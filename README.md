@@ -1,4 +1,4 @@
-# One trusted number: Solution
+<h1 align="center">One trusted number: Solution</h1>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/title-dark.svg">
