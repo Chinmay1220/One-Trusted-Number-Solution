@@ -270,7 +270,16 @@ delivery exactly as it arrived, in dated folders, and handle each feed by how it
   run. They're small, and a new account can show that two clients are really one. A third snapshot
   keeps the number reported at each close.
 
-A scheduled build would run after each load, with a check that warns when a feed stops arriving.
+**Automating it.** Nobody should have to run `dbt build` by hand. In production it would run on its own:
+
+- **When a new file lands:** the upload itself starts the run. It saves the file in its dated folder
+  first and then runs `dbt build`. If a test fails the run stops and someone gets an alert.
+- **Every day on a schedule:** a backup run in case a trigger gets missed. A freshness check warns when
+  a feed stops arriving.
+- **When the code changes:** every pull request builds the project on a copy of the data and runs
+  every test. That's continuous integration. I'd run it with GitHub Actions. A change only gets merged
+  when everything passes.
+
 [docs/production.md](docs/production.md) has the details.
 
 <br>
@@ -283,8 +292,8 @@ A scheduled build would run after each load, with a check that warns when a feed
   <img src="assets/header-07-ai-tools-light.svg" alt="How I used AI tools" width="100%">
 </picture>
 
-I used Claude Code, Anthropic's coding assistant, in VS Code. The plan and the design of the dbt models
-are mine. I brainstormed ideas with Claude along the way and asked it to write the code.
+I used Claude Code in VS Code. The plan and the design of the dbt models are mine. I brainstormed ideas
+with Claude along the way and asked it to write the code.
 
 - **Understanding the data:** I had Claude profile the files and the queries, and went through the
   findings one file at a time until each problem made sense to me.
@@ -292,10 +301,9 @@ are mine. I brainstormed ideas with Claude along the way and asked it to write t
   and trade-offs with Claude. The final calls are mine, including the ones where I pushed back, like
   whether deleted appointments should count.
 - **Code:** Claude wrote the code for my design, one step at a time. I went over each step and had it
-  look for holes before committing.
+  look for issues before committing.
 - **Checking:** Claude got numbers wrong more than once, so I had it check every number against the
   models, and a test now fails the build if the docs and the models disagree.
-- **Writing:** Claude drafted this README and the docs. I set the structure and the tone.
 - **The data:** it's synthetic. With real patient data, I'd only use an AI tool that's been approved
   for that.
 
@@ -454,5 +462,5 @@ The first shows September's numbers, one per line. The second shows both bridges
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/bridge-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/bridge-light.svg">
-  <img src="assets/bridge-light.svg" alt="How 369 and 234 both become 394. Finance: 369 plus 7 from bug fixes plus 18 from changes after its close. Marketing: 234 plus 133 from bug fixes plus 27 from definition choices." width="100%">
+  <img src="assets/bridge-light.svg" alt="How 369 EHR accounts and 234 CRM contacts both become 394 unique clients. Finance: 369 plus 7 from bug fixes plus 18 from changes after its close. Marketing: 234 plus 133 from bug fixes plus 27 from definition choices." width="100%">
 </picture>

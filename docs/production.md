@@ -34,7 +34,20 @@ snapshot lives in the local database file, and deleting the file starts the hist
 
 ## Running it
 
-A scheduled `dbt build` runs after each load. Source freshness checks on `_loaded_at` and the CRM's
-`updated_at` catch a feed that stops, and the known-issue tests alert a named owner when a problem
-grows. Because the history keeps every version with the time it was valid, the state at any past moment
-can still be rebuilt with `as_of`.
+Nobody runs `dbt build` by hand. Three things start it:
+
+- **A new file landing.** The upload triggers the run, through an event from the storage bucket or a
+  file sensor in the scheduler. Airflow, Dagster or a dbt Cloud job would all do. The run saves the file
+  in its dated folder, then runs `dbt build`, which takes the snapshots and processes only what's new.
+  If a test fails, dbt skips everything that depends on it, the run is marked failed and the owner gets
+  an alert.
+- **A daily schedule.** This is a backup run in case a trigger gets missed. Source freshness checks on
+  `_loaded_at` and the CRM's `updated_at` catch a feed that stops, and the known-issue tests alert a
+  named owner when a problem grows.
+- **A code change.** Continuous integration runs on every pull request in GitHub Actions. It installs
+  the pinned packages, runs `dbt deps`, then runs `dbt build` in a separate CI schema on a copy of the
+  data. A pull request can only be merged when every test passes. Once the data is in a warehouse, CI
+  can build just the changed models and what depends on them, with dbt's `state:modified+` selector.
+
+Because the history keeps every version with the time it was valid, the state at any past moment can
+still be rebuilt with `as_of`.

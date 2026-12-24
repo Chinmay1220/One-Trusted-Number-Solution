@@ -18,7 +18,7 @@ the one that matches your theme.
 - [`steps-light.svg`](steps-light.svg) and [`steps-dark.svg`](steps-dark.svg) are the seven steps
   under How I solved it.
 - [`bridge-light.svg`](bridge-light.svg) and [`bridge-dark.svg`](bridge-dark.svg) are the chart at the
-  end. It shows how 369 and 234 both become 394.
+  end. It shows how 369 EHR accounts and 234 CRM contacts both become 394 unique clients.
 
 They're SVG files so they stay sharp at any size. Each one plays a short animation when the page loads.
 If you've turned off motion on your device you see the finished picture. The README gives every picture
