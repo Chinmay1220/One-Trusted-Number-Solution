@@ -43,7 +43,8 @@ The two queries:
 
 The data has problems that trip up both queries. The biggest ones:
 
-- the incremental CRM export renamed its link to the EHR from `ehr_client_id` to `ehr_patient_id`
+- the incremental CRM export renamed the column that holds each contact's EHR client id
+  (`ehr_client_id` became `ehr_patient_id`)
 - some appointments have an old row that loaded after a newer one, which hides their real status
 - some clients have more than one EHR account: 42,856 accounts belong to 42,248 unique clients
 - visit results keep being recorded after the month-end close, so each month's number rose 3 to 8% in
@@ -65,8 +66,8 @@ flowchart LR
 ```
 
 - **Staging** cleans each file: proper types and timestamps, one format for phone numbers and emails,
-  and the CRM's renamed column mapped back. It flags problems instead of dropping rows. Only exact
-  copies of rows are removed.
+  and the renamed CRM column read under its old name `ehr_client_id`. It flags problems instead of
+  dropping rows. Only exact copies of rows are removed.
 - **Intermediate** does the hard parts: each appointment's real state, even when its rows load out of
   order, each CRM contact's latest version, and duplicate accounts grouped so each client counts once.
 - **Marts** are the tables to count from. `first_appointments_monthly` has the numbers for every month.
@@ -129,14 +130,15 @@ two of these accounts belong to the same client.
 
 ### Marketing: from 234 to 394
 
-Most of Marketing's gap is one bug: the renamed CRM column, which loses 109 links when the two exports
-are combined by column name. The rest is two smaller bugs and five definition choices. The count is of
-CRM contacts until it switches to unique clients.
+Most of Marketing's gap is one bug: the renamed CRM column. The query combines the two exports by
+column name. So every row from the incremental export ends up with an empty `ehr_client_id` and gets
+dropped. That alone hides 109 contacts. The rest is two smaller bugs and five definition choices. The
+count is of CRM contacts until it switches to unique clients.
 
 | What changed | Change | Count after |
 |---|---|---|
 | Marketing's query, using every row in the files | | 234 (CRM contacts) |
-| Both CRM exports read correctly, so no links are lost | 109 added | 343 |
+| Both CRM exports read correctly so every contact keeps its EHR client id | 109 added | 343 |
 | A status hidden by rows that loaded out of order | 1 added | 344 |
 | Deleted appointments not counted as visits | 26 added, 3 removed | 367 |
 | **After the bug fixes** | | **367** |
@@ -191,8 +193,8 @@ delivery exactly as it arrived, in dated folders, and handle each feed by how it
 - **Appointments** come as a log of changes, so each run would only read the rows that arrived since
   the last one, and update just the appointments they touch.
 - **CRM contacts** come as a full export and then exports of changes. Every export would be mapped to
-  one fixed set of columns, so a renamed column stops the load instead of losing links, and each
-  contact would keep its latest version.
+  one fixed set of columns, so a renamed column stops the load instead of leaving the EHR client ids
+  empty, and each contact would keep its latest version.
 - **Clients and appointment types** have one row per account or type, so I'd expect each delivery to
   be a full copy. They'd be rebuilt each time, with the snapshots keeping their history. Both
   snapshots are already built.

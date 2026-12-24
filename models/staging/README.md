@@ -46,13 +46,14 @@ clients so it gets its own flag too.
 
 This one reads both raw CRM exports and stacks them. You get one row per contact for each export.
 
-The incremental export renamed one column. The link to the EHR is called `ehr_client_id` in the full
-export and `ehr_patient_id` in the incremental one. I list the columns by name so I can read the new
-name as the old one. That way no link gets lost. If a column gets renamed again the build stops.
+The incremental export renamed one column. It's the column that holds the contact's EHR client id.
+The full export calls it `ehr_client_id` and the incremental one calls it `ehr_patient_id`. I list the
+columns by name so I can read the new name as the old one. That way no contact loses its EHR client
+id. If a column gets renamed again the build stops.
 
 The emails and phone numbers come as JSON lists. I pull them out and lowercase the emails. Then I flag
-contacts that are deleted or have a clinic.internal email. I also flag contacts with no EHR link and
-contacts with no email or phone.
+contacts that are deleted or have a clinic.internal email. I also flag contacts with no EHR client id
+and contacts with no email or phone.
 
 The columns and their tests are in the YAML files [ehr/_ehr__models.yml](ehr/_ehr__models.yml) and
 [crm/_crm__models.yml](crm/_crm__models.yml). The raw files are set up in the YAML files

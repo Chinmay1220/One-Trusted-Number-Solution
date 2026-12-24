@@ -32,8 +32,8 @@ One row per CRM contact. It's the latest version across the full and the increme
 
 ## [`int_clients__crm_contacts.sql`](int_clients__crm_contacts.sql)
 
-One row per current CRM contact that links to an EHR account. It also shows the client behind that
-account. It flags links that point to an account that's missing or deleted.
+One row per current CRM contact that has an EHR client id. It shows the EHR account that id points to
+and the client behind it. It flags contacts whose id points to an account that's missing or deleted.
 
 ## [`int_clients__persons.sql`](int_clients__persons.sql)
 
@@ -71,11 +71,11 @@ There are four here. Each one starts with the test's name in that file.
   statuses count and the later appointment shows up. The late rows still never win.
 - `persons_match_on_name_birth_date_and_a_shared_contact` tests
   [`int_clients__persons.sql`](int_clients__persons.sql). Same name and birth date plus a shared phone
-  or email makes one client. So do three accounts linked through the middle one. Name and birth date
-  alone aren't enough. A different birth date never matches. Upper or lower case doesn't matter. Test
-  accounts never match. It also checks the seed file. A pair marked as the same person gets merged. A
-  pair marked as different people stays apart. The real seed file only has pending pairs right now. So
-  this test is the only thing that checks those two cases.
+  or email makes one client. Three accounts are one client too when one of them matches each of the
+  other two. Name and birth date alone aren't enough. A different birth date never matches. Upper or
+  lower case doesn't matter. Test accounts never match. It also checks the seed file. A pair marked as
+  the same person gets merged. A pair marked as different people stays apart. The real seed file only
+  has pending pairs right now. So this test is the only thing that checks those two cases.
 
 The marts folder has three more. That's seven in all.
 
