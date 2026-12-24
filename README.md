@@ -1,4 +1,4 @@
-# One trusted number: first appointments
+# One trusted number: Solution
 
 Finance and Marketing both report "first appointments" for September 2026, but Finance's query gives
 369 and Marketing's gives 234. I rebuilt the number in dbt on DuckDB, traced every difference between
