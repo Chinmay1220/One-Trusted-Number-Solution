@@ -59,9 +59,13 @@ flowchart LR
   number to 394, and what each definition choice would do to it.
 - **Snapshots** keep the history that a new delivery of the files would overwrite.
 
-Each folder has its own README that explains every model in it: [staging](models/staging/README.md),
-[intermediate](models/intermediate/README.md), [marts](models/marts/README.md),
-[reports](models/reports/README.md) and [snapshots](snapshots/README.md).
+Each folder has its own README that goes through every model in it:
+
+- [staging](models/staging/README.md)
+- [intermediate](models/intermediate/README.md)
+- [marts](models/marts/README.md)
+- [reports](models/reports/README.md)
+- [snapshots](snapshots/README.md)
 
 ## How I solved it
 

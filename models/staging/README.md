@@ -1,42 +1,59 @@
 # Staging models
 
-Staging is the first layer. There's one model for each raw file in `data/`, and the two CRM exports
-share one. Each model cleans its file: proper types, timestamps as exact moments, and one format for
-emails and phone numbers. Problems are flagged, not dropped. The only rows removed are exact copies in
-the appointments log, since they carry no information.
+This is the first layer. Each raw file gets one model here. The two CRM exports share one.
 
-A timestamp in an unexpected format stops the build instead of quietly turning into a blank.
+A model is a SQL file. Each heading below is one of those files. Click it to see the code. dbt
+runs the file and saves the result in the database under the same name without the .sql at the
+end.
 
-## EHR (`ehr/`)
+Staging cleans the data and nothing more. It turns dates into real dates and every timestamp into an
+exact point in time. If a timestamp comes in a format I don't expect the build stops. I'd rather it fail
+than quietly leave a blank.
 
-- **`stg_ehr__clients`**, from `ehr_clients.csv`: one row per EHR account.
-  - Birth dates become dates, and the created, updated, archived and deleted times become exact
-    moments.
-  - Emails are lowercased and trimmed. Phone numbers are put in one format, +1 and ten digits, with any
-    extension split off.
-  - It flags test accounts, staff accounts (clinic.internal emails), deleted and archived accounts,
-    accounts created after the extract, and missing or unusual timezones.
-- **`stg_ehr__appointment_versions`**, from `ehr_appointments.csv`: one row per loaded version of an
-  appointment. The file is a load log, with a new row every time an appointment changes.
-  - Exact copies of rows are removed.
-  - The start, booking, status and deletion times become exact moments, and each start and booking
-    date is worked out in New York time, as the brief asks.
-  - It flags deleted appointments, rows loaded after the extract, and start times recorded with a
-    non-US offset.
-- **`stg_ehr__appointment_types`**, from `ehr_appointment_types.csv`: one row per appointment type. It
-  flags the initial assessment types, 101 and 102, and flags 102 separately as the assessment for
-  returning clients.
+I don't drop rows here. If a row has a problem I flag it and keep it. The only rows I remove are exact
+copies in the appointments file. They don't add anything.
 
-## CRM (`crm/`)
+## [`stg_ehr__clients.sql`](ehr/stg_ehr__clients.sql)
 
-- **`stg_crm__contact_versions`**, from both CRM exports: one row per contact per export.
-  - The two exports are stacked using a fixed list of columns. The incremental export calls the link
-    to the EHR `ehr_patient_id` instead of `ehr_client_id`, so it's read as `ehr_client_id` here and no
-    link is lost. If a column is renamed again, the build stops.
-  - Emails and phone numbers are pulled out of their JSON lists, and emails are lowercased.
-  - It flags deleted contacts, contacts with clinic.internal emails, contacts with no EHR link, and
-    contacts with no email or phone.
+This one reads the raw file `ehr_clients.csv`. You get one row per EHR account.
 
-Every column, and the tests on it, is described in [ehr/_ehr__models.yml](ehr/_ehr__models.yml) and
-[crm/_crm__models.yml](crm/_crm__models.yml). The raw files are declared in
+I clean up the emails and put every phone number in the same format. If a number has an extension I
+split it off. Then I flag the accounts that need care:
+
+- test accounts
+- staff accounts with a clinic.internal email
+- deleted or archived accounts
+- accounts created after the extract
+- accounts with no timezone or one outside North America
+
+## [`stg_ehr__appointment_versions.sql`](ehr/stg_ehr__appointment_versions.sql)
+
+This one reads the raw file `ehr_appointments.csv`. That file is a load log. It gets a new row every
+time an appointment changes. So here you get one row per version of an appointment.
+
+I remove the exact copies. I work out the start date and the booking date in New York time because the
+brief asks for that. Then I flag deleted appointments and rows that loaded after the extract. I also
+flag start times that were saved with a time offset from outside the US.
+
+## [`stg_ehr__appointment_types.sql`](ehr/stg_ehr__appointment_types.sql)
+
+This one reads the raw file `ehr_appointment_types.csv`. You get one row per appointment type.
+
+Types 101 and 102 are the initial assessments and I flag both. Type 102 is the one for returning
+clients so it gets its own flag too.
+
+## [`stg_crm__contact_versions.sql`](crm/stg_crm__contact_versions.sql)
+
+This one reads both raw CRM exports and stacks them. You get one row per contact for each export.
+
+The incremental export renamed one column. The link to the EHR is called `ehr_client_id` in the full
+export and `ehr_patient_id` in the incremental one. I list the columns by name so I can read the new
+name as the old one. That way no link gets lost. If a column gets renamed again the build stops.
+
+The emails and phone numbers come as JSON lists. I pull them out and lowercase the emails. Then I flag
+contacts that are deleted or have a clinic.internal email. I also flag contacts with no EHR link and
+contacts with no email or phone.
+
+The columns and their tests are in the YAML files [ehr/_ehr__models.yml](ehr/_ehr__models.yml) and
+[crm/_crm__models.yml](crm/_crm__models.yml). The raw files are set up in the YAML files
 [ehr/_ehr__sources.yml](ehr/_ehr__sources.yml) and [crm/_crm__sources.yml](crm/_crm__sources.yml).
