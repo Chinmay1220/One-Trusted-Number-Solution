@@ -1,3 +1,5 @@
+# One trusted number: Solution
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/title-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/title-light.svg">
@@ -452,5 +454,5 @@ The first shows September's numbers, one per line. The second shows both bridges
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/bridge-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/bridge-light.svg">
-  <img src="assets/bridge-light.svg" alt="How 369 and 234 both become 394. Finance: 369 plus 7 from bug fixes plus 18 documented after its close. Marketing: 234 plus 133 from bug fixes plus 27 from definition choices." width="100%">
+  <img src="assets/bridge-light.svg" alt="How 369 and 234 both become 394. Finance: 369 plus 7 from bug fixes plus 18 from changes after its close. Marketing: 234 plus 133 from bug fixes plus 27 from definition choices." width="100%">
 </picture>
