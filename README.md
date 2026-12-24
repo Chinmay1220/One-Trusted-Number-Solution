@@ -5,6 +5,21 @@ Finance and Marketing both report "first appointments" for September 2026, but F
 the two queries, and picked one definition that works for both teams. The answer: **394 clients had a
 completed initial assessment in September 2026**, 374 of them new and 20 returning.
 
+## Contents
+
+- [The sources](#the-sources)
+- [How it's set up](#how-its-set-up)
+- [How I solved it](#how-i-solved-it)
+- [The numbers](#the-numbers)
+  - [Finance: from 369 to 394](#finance-from-369-to-394)
+  - [Marketing: from 234 to 394](#marketing-from-234-to-394)
+  - [September at a glance](#september-at-a-glance)
+- [Decisions](#decisions)
+- [Loading the feeds incrementally in production](#loading-the-feeds-incrementally-in-production)
+- [How I used AI tools](#how-i-used-ai-tools)
+- [Deliverables](#deliverables)
+- [Getting started](#getting-started)
+
 ## The sources
 
 The brief comes with five data files and the two teams' queries. I never edit any of them: every fix
