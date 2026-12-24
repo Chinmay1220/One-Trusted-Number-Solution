@@ -5,7 +5,8 @@ with a completed initial assessment that started in the month, in New York time.
 new and returning clients, with **first appointments booked (1AB)** alongside. A month's number is
 preliminary at Finance's close and final at the next month's close.
 
-For September 2026 this gives **394**: 374 new clients and 20 returning clients.
+For September 2026 the latest data, from the Nov 1 extract, gives **394**: 374 new clients and 20
+returning clients. It's still preliminary.
 
 Every number here comes from the dbt models: the options from `rpt_definition_options`, the monthly
 numbers from `first_appointments_monthly`, each built with the `as_of` shown.
@@ -40,8 +41,10 @@ happened to it afterwards.
 | 1AB | 589 | 587 |
 | Assessments still awaiting a status | 63 | 43 |
 
-September only becomes final at the November close (Nov 3), two days after the extract, so these are
-the latest numbers rather than final ones. A build at Nov 3 already gives 394, though.
+With every month closing on the 3rd, as I assumed, September only becomes final at the November close
+(Nov 3), two days after the extract. So these are the latest numbers, still preliminary. Our files end
+at the Nov 1 extract. A build with `as_of` set to Nov 3 still runs, but it can't show the state at
+that close. That needs a fresh extract taken at or after the close.
 
 ## Set by the glossary
 
@@ -207,15 +210,17 @@ see how much the number could still move.
 |---|---|---|---|
 | July 2026 | 369 | 384 | 382 |
 | August 2026 | 335 | 362 | 361 |
-| September 2026 | 376 | 394 | 394 |
+| September 2026 | 376 | - | 394 |
 
 I assumed each close runs on the 3rd of the following month at 12:00 UTC, the moment Finance's query
-uses for September.
+uses for September, until Finance confirms its close calendar. I also tried closes on the 1st, 5th,
+10th and 15th. The number at the close changes, but no month moved by more than 4 after its next
+close, and September isn't final under any of them.
 
 Visits are often documented days or weeks after they happen, so a month's number rises after its close:
-by 15 for July, 27 for August and 18 for September. By the next close it has settled, and afterwards it
-moved by 2 at most. Week by week, September went 376 (Oct 3), 386 (Oct 10), 390 (Oct 17), 393 (Oct 24),
-395 (Oct 31) and 394 (Nov 3).
+by 15 for July, 27 for August and, so far, 18 for September. By the next close July and August had
+settled, and afterwards they moved by 2 at most. Week by week, September went 376 (Oct 3), 386
+(Oct 10), 390 (Oct 17), 393 (Oct 24), 395 (Oct 31) and 394 at the extract (Nov 1).
 
 Over the past year, each month's number rose 3–8% after its close, so freezing it at close would
 undercount every month. Updating it forever would leave no fixed number. So I'd publish each month at
@@ -223,8 +228,9 @@ close as preliminary, with the assessments still awaiting a status beside it, an
 next close.
 
 - **Where it lives:** the `as_of` variable. `dbt build --vars "{as_of: '2026-10-03 12:00:00+00'}"`
-  reproduces Finance's close, and `'2026-11-03 12:00:00+00'` gives the November close, when September
-  becomes final.
+  reproduces Finance's close. `'2026-11-03 12:00:00+00'` would give the November close, when
+  September becomes final, but only with a fresh extract taken at or after it. With these files it
+  can't.
 - **To reverse:** to freeze at close, publish the close build as final.
 
 ## Reproducing the numbers
@@ -232,7 +238,7 @@ next close.
 ```powershell
 dbt build                                              # every row in the files
 dbt build --vars "{as_of: '2026-10-03 12:00:00+00'}"   # at Finance's close
-dbt build --vars "{as_of: '2026-11-03 12:00:00+00'}"   # at the November close
+dbt build --vars "{as_of: '2026-11-03 12:00:00+00'}"   # at the November close, with a newer extract
 ```
 
 Then query `rpt_definition_options` and `first_appointments_monthly`. Set the `report_month` variable to

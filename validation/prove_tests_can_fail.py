@@ -608,6 +608,20 @@ BREAKS = [
         rebuild=["+first_appointments_monthly", "+rpt_definition_options"],
         vars={"as_of": "2026-10-03 12:00:00+00"},
     ),
+    Break(
+        name="write_up_claims_final_too_early",
+        what="docs/definition.md shows 394 for September at the next close, a number the files can't give",
+        tests=["assert_write_ups_quote_the_models"],
+        patches=[("docs/definition.md", "| September 2026 | 376 | - | 394 |",
+                  "| September 2026 | 376 | 394 | 394 |")],
+    ),
+    Break(
+        name="write_up_names_the_wrong_extract",
+        what="the Finance note says its latest number is from an Oct 31 extract, not the Nov 1 one",
+        tests=["assert_write_ups_quote_the_models"],
+        patches=[("docs/note_to_finance_lead.md", "Latest number, from the Nov 1 extract",
+                  "Latest number, from the Oct 31 extract")],
+    ),
 
     # Macros
     Break(

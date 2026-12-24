@@ -56,15 +56,18 @@ adds or removes from `rpt_reconciliation_changes`.
 3. **Test and internal accounts left out.** 2 test accounts had completed assessments in September.
 4. **People, not accounts.** Nobody had completed assessments on two accounts in September, so this
    changes nothing here.
-5. **Deleted accounts left out.** None of the accounts had been deleted by the close. After this step the
-   bridge equals the definition applied at Finance's close: 376.
+5. **Deleted accounts left out.** No account shows as deleted by the close (but see step 7). After this
+   step the bridge equals the definition applied at Finance's close: 376.
 6. **Visits documented after the close.** 17 assessments had no status yet at the close and 5 were
    marked No-Show; all 22 are now Occurred. 3 marked Occurred at the close were later changed to
    Cancelled. This is why the definition treats a month as final only at the next close. The same delay
    is why the close falls a few days into the next month: 16 of Finance's 369 counted only because their
    status arrived between Oct 1 and the close (taking Oct 1 in UTC, as the query does; from midnight in
    New York it's 15). Without its cut-off, on all the data, Finance's own query gives 387.
-7. **Accounts deleted after the close.** 1 account was soft-deleted after the close.
+7. **Accounts deleted after the close.** 1 account shows as soft-deleted after the close. Its deletion
+   time is stamped at exactly the extract moment, so it may really have been deleted before the close.
+   Then the count at the close would be 375 and the change after it +19, instead of 376 and +18. The
+   data can't tell which. 394 is the same either way.
 
 ## Marketing: 234 to 394
 

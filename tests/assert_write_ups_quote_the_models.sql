@@ -3,7 +3,9 @@
 -- so a change in the data or the logic can't leave a stale number in a document.
 --
 -- Each expected table row is found by its label cells and checked by its numbers. A number may be bold
--- or have words after it ("376 people"). A cell marked ? can hold anything: the build doesn't know it.
+-- or have words after it ("376 people"). A cell marked ? can hold anything: that build doesn't check it.
+-- Where a model has no number yet, such as a month's number at a close after the extract, the document
+-- must show a dash, so it can't claim a number the files can't give.
 -- The default build, with every row, checks the latest numbers. A build at Finance's close checks the
 -- "At close" columns of docs/definition.md. A build at any other moment checks nothing, because no
 -- document describes it. Numbers in sentences aren't covered; they were checked by hand against the
@@ -11,8 +13,9 @@
 -- Fails with one row per table row that's missing or stale. The documents are read from the folder dbt
 -- runs in, the repo folder, the same way the sources read data/.
 --
--- Cells are written as text: a label as it appears, '#' followed by a number, '?' for any value and ''
--- for an empty cell. A number the model doesn't have makes the row fail.
+-- Cells are written as text: a label as it appears, '#' followed by a number, '?' for any value, '-'
+-- for a number the model doesn't have yet and '' for an empty cell. Any other number the model doesn't
+-- have makes the row fail.
 
 with build as (
 
@@ -125,7 +128,10 @@ expected as (
         ['Bugs in the query fixed', '#' || f.bugs_fixed],
         ['Trusted number at your close', '#' || f.trusted_at_close],
         ['Changes after your close', '#' || f.after_close],
-        ['Trusted number, latest', '#' || f.trusted]
+        -- The label names the extract, so a new delivery can't leave an old date in the note.
+        ['Latest number, from the '
+            || strftime(timezone('{{ var("report_tz") }}', {{ extract_at() }}), '%b %-d') || ' extract',
+            '#' || f.trusted]
     ])
     from finance as f
 
@@ -171,8 +177,8 @@ expected as (
     -- docs/definition.md: the three months up to September, at their close, the next close and now
     select 'latest', 'docs/definition.md', [
         strftime(month, '%B %Y'),
-        coalesce('#' || trusted_at_close, '?'),
-        coalesce('#' || trusted_at_next_close, '?'),
+        coalesce('#' || trusted_at_close, '-'),
+        coalesce('#' || trusted_at_next_close, '-'),
         '#' || trusted_latest
     ]
     from {{ ref('rpt_monthly_comparison') }}

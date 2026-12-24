@@ -4,7 +4,10 @@
    differ: the renamed CRM column, rows that load out of order, clients with more than one account and
    visit results that keep arriving after Finance's month-end close. Then go through the choices that
    change the number, especially whether returning clients count and when a month becomes final.
-   [definition.md](definition.md) has every choice and what it does to the number.
+   [definition.md](definition.md) has every choice and what it does to the number. I'd also ask
+   Finance for its close calendar, since I assumed every month closes on the 3rd, like September. If
+   there's no fixed close day, I'd propose a 4-week wait after the month ends as a fallback. In the past
+   year no month moved by more than 4 after 4 weeks, and I'd keep tracking any later changes.
 2. **Fix the problems at their source, with the people who own them:**
    - CRM team: keep `ehr_client_id` in every export under an agreed contract, and give every client a
      linked contact.

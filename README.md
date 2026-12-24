@@ -180,6 +180,10 @@ two of these accounts belong to the same client.
 | An account deleted after the close | 1 removed | 394 |
 | **Trusted number now** | - | **394** |
 
+The account in the last step has its deletion time stamped at exactly the extract moment, so it may
+really have been deleted before the close. Then the split would be 375 at the close and +19 after it,
+instead of 376 and +18. The data can't tell which. 394 is the same either way.
+
 ### Marketing: from 234 to 394
 
 Most of Marketing's gap is one bug: the renamed CRM column. The query combines the two exports by
@@ -214,9 +218,11 @@ count is of CRM contacts until it switches to unique clients.
 | Finance's query (EHR accounts) | 369 |
 | Marketing's query (CRM contacts) | 234 |
 
-394 uses every row in the files. A month's number becomes final at the next month's close, so
-September's is final on Nov 3. [docs/reconciliation.md](docs/reconciliation.md) goes through every
-step, and `rpt_reconciliation_changes` lists every client each step adds or removes.
+394 is the latest number, from the Nov 1 extract, and it's still preliminary. A month only becomes
+final at the next month's close. With every month closing on the 3rd, as I assumed, September
+becomes final on Nov 3, two days after the extract. A fresh extract taken at or after that close, and
+a rebuild, will give the final number. [docs/reconciliation.md](docs/reconciliation.md) goes through
+every step, and `rpt_reconciliation_changes` lists every client each step adds or removes.
 
 <br>
 
@@ -240,8 +246,8 @@ step, and `rpt_reconciliation_changes` lists every client each step adds or remo
   with every month.
 - **No CRM contact is needed.** Visits are recorded in the EHR.
 - **The extract was taken on Nov 1, 2026 at 06:00 UTC.** Finance closed on Oct 3 at 12:00 UTC, and I
-  assumed every month closes on the 3rd at that time. A month's number is preliminary at its close and
-  final at the next one.
+  assumed every month closes on the 3rd at that time, until Finance confirms its close calendar. A
+  month's number is preliminary at its close and final at the next one.
 
 [docs/definition.md](docs/definition.md) explains each decision and what the other options would give.
 
