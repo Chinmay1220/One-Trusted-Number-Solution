@@ -320,11 +320,11 @@ with Claude along the way and asked it to write the code.
 | What the brief asks for | Where it is |
 |---|---|
 | **1. dbt staging and mart models, with tests.** | [models/](models/), [tests/](tests/), [macros/](macros/), [seeds/](seeds/) and [snapshots/](snapshots/), explained in [docs/how_it_is_built.md](docs/how_it_is_built.md) |
-| **2. A reconciliation of the two numbers below, and the definition you would use.** | [docs/reconciliation.md](docs/reconciliation.md) for the reconciliation and [docs/definition.md](docs/definition.md) for the definition |
+| **2. A reconciliation of the two numbers below, and the definition I would use.** | [docs/reconciliation.md](docs/reconciliation.md) for the reconciliation and [docs/definition.md](docs/definition.md) for the definition |
 | **3. A half-page note to the finance lead explaining the gap.** | [docs/note_to_finance_lead.md](docs/note_to_finance_lead.md) |
-| **4. A short list of what you'd do next.** | [docs/next_steps.md](docs/next_steps.md) |
-| **5. A README covering how to run your project and the decisions you made, including how you used AI tools.** | This README |
-| **You don't need incremental materializations, but explain in your README how you would handle these feeds incrementally in production.** | [In this README](#loading-the-feeds-incrementally-in-production), with more in [docs/production.md](docs/production.md) |
+| **4. A short list of what I'd do next.** | [docs/next_steps.md](docs/next_steps.md) |
+| **5. A README covering how to run my project and the decisions I made, including how I used AI tools.** | This README |
+| **I don't need incremental materializations, but I explain in my README how I would handle these feeds incrementally in production.** | [In this README](#loading-the-feeds-incrementally-in-production), with more in [docs/production.md](docs/production.md) |
 
 Also in `docs/`: [data_issues.md](docs/data_issues.md), the known problems in the files, and
 [brief.md](docs/brief.md), the original brief, word for word. If you're reviewing, I'd start with the
