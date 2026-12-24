@@ -1,4 +1,11 @@
-# One trusted number: Solution
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/title-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/title-light.svg">
+  <img src="assets/title-light.svg" alt="One trusted number. Finance's query gives 369 and Marketing's query gives 234. Both go into dbt on DuckDB with 22 models and 201 data tests and 7 unit tests. Out comes the trusted number 394 unique clients." width="100%">
+</picture>
+
+<br>
+<br>
 
 Finance and Marketing both report "first appointments" for September 2026, but Finance's query gives
 369 and Marketing's gives 234. I rebuilt the number in dbt on DuckDB, traced every difference between
@@ -20,7 +27,15 @@ completed initial assessment in September 2026**, 374 of them new and 20 returni
 - [Deliverables](#deliverables)
 - [Getting started](#getting-started)
 
-## The sources
+<br>
+
+<a id="the-sources"></a>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/header-01-sources-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/header-01-sources-light.svg">
+  <img src="assets/header-01-sources-light.svg" alt="The sources" width="100%">
+</picture>
 
 The brief comes with five data files and the two teams' queries. I never edit any of them: every fix
 happens in dbt, on top of the raw files.
@@ -52,7 +67,15 @@ The data has problems that trip up both queries. The biggest ones:
 
 All 41 problems are listed in [docs/data_issues.md](docs/data_issues.md).
 
-## How it's set up
+<br>
+
+<a id="how-its-set-up"></a>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/header-02-setup-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/header-02-setup-light.svg">
+  <img src="assets/header-02-setup-light.svg" alt="How it's set up" width="100%">
+</picture>
 
 ```mermaid
 flowchart LR
@@ -83,7 +106,24 @@ Each folder has its own README that goes through every model in it:
 - [reports](models/reports/README.md)
 - [snapshots](snapshots/README.md)
 
-## How I solved it
+<br>
+
+<a id="how-i-solved-it"></a>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/header-03-how-i-solved-it-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/header-03-how-i-solved-it-light.svg">
+  <img src="assets/header-03-how-i-solved-it-light.svg" alt="How I solved it" width="100%">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/steps-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/steps-light.svg">
+  <img src="assets/steps-light.svg" alt="How I solved it in seven steps. 1. I profiled the five files. 2. I took both queries apart. 3. I built the layers one at a time. 4. I chose one definition. 5. I built a bridge from each number to 394. 6. I tested it. 7. I added snapshots and tried a fresh clone." width="100%">
+</picture>
+
+<details>
+<summary><b>Read the steps as text</b></summary>
 
 1. **Profiled the five files** and found 41 data problems, 20 of which can change the number.
 2. **Took both queries apart** one filter at a time, and rebuilt them in dbt exactly as written, so
@@ -97,7 +137,17 @@ Each folder has its own README that goes through every model in it:
 7. **Added snapshots** to keep the history, and checked that this README works from a fresh clone on
    Windows and Ubuntu.
 
-## The numbers
+</details>
+
+<br>
+
+<a id="the-numbers"></a>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/header-04-numbers-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/header-04-numbers-light.svg">
+  <img src="assets/header-04-numbers-light.svg" alt="The numbers" width="100%">
+</picture>
 
 Finance's query counts EHR accounts, and Marketing's counts CRM contacts. The trusted number counts
 unique clients, so a client with two accounts or two contacts counts once.
@@ -118,15 +168,15 @@ two of these accounts belong to the same client.
 
 | What changed | Change | Count after |
 |---|---|---|
-| Finance's query, pulled at the close on Oct 3 | | 369 (EHR accounts) |
+| Finance's query, pulled at the close on Oct 3 | - | 369 (EHR accounts) |
 | Months counted in New York time, not UTC | 8 added, 1 removed | 376 |
 | Completed visits hidden by rows that loaded out of order | 2 added | 378 |
 | Test accounts left out | 2 removed | 376 |
 | Unique clients instead of accounts, and deleted accounts left out | no change | 376 (unique clients) |
-| **Trusted number at Finance's close (Oct 3)** | | **376** |
+| **Trusted number at Finance's close (Oct 3)** | - | **376** |
 | Visits documented after the close | 22 added, 3 removed | 395 |
 | An account deleted after the close | 1 removed | 394 |
-| **Trusted number now** | | **394** |
+| **Trusted number now** | - | **394** |
 
 ### Marketing: from 234 to 394
 
@@ -137,17 +187,17 @@ count is of CRM contacts until it switches to unique clients.
 
 | What changed | Change | Count after |
 |---|---|---|
-| Marketing's query, using every row in the files | | 234 (CRM contacts) |
+| Marketing's query, using every row in the files | - | 234 (CRM contacts) |
 | Both CRM exports read correctly so every contact keeps its EHR client id | 109 added | 343 |
 | A status hidden by rows that loaded out of order | 1 added | 344 |
 | Deleted appointments not counted as visits | 26 added, 3 removed | 367 |
-| **After the bug fixes** | | **367** |
+| **After the bug fixes** | - | **367** |
 | Unique clients instead of contacts | 8 fewer, since 8 clients had two contacts each | 359 (unique clients) |
 | First visit on any of the client's accounts | 1 added, 4 removed | 356 |
 | Deleted accounts left out | 1 removed | 355 |
 | No CRM contact needed | 21 added | 376 |
 | Initial assessments in the month, not first-ever visits | 18 added | 394 |
-| **Trusted number** | | **394** |
+| **Trusted number** | - | **394** |
 
 ### September at a glance
 
@@ -166,7 +216,15 @@ count is of CRM contacts until it switches to unique clients.
 September's is final on Nov 3. [docs/reconciliation.md](docs/reconciliation.md) goes through every
 step, and `rpt_reconciliation_changes` lists every client each step adds or removes.
 
-## Decisions
+<br>
+
+<a id="decisions"></a>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/header-05-decisions-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/header-05-decisions-light.svg">
+  <img src="assets/header-05-decisions-light.svg" alt="Decisions" width="100%">
+</picture>
 
 - **Months are in New York time,** as the brief's glossary says.
 - **An appointment's state is the furthest stage it reached** (booked, then a status, then deleted),
@@ -185,7 +243,15 @@ step, and `rpt_reconciliation_changes` lists every client each step adds or remo
 
 [docs/definition.md](docs/definition.md) explains each decision and what the other options would give.
 
-## Loading the feeds incrementally in production
+<br>
+
+<a id="loading-the-feeds-incrementally-in-production"></a>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/header-06-production-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/header-06-production-light.svg">
+  <img src="assets/header-06-production-light.svg" alt="Loading the feeds incrementally in production" width="100%">
+</picture>
 
 Right now every build reads the whole files, which is fine at this size. In production I'd keep every
 delivery exactly as it arrived, in dated folders, and handle each feed by how it arrives:
@@ -205,7 +271,15 @@ delivery exactly as it arrived, in dated folders, and handle each feed by how it
 A scheduled build would run after each load, with a check that warns when a feed stops arriving.
 [docs/production.md](docs/production.md) has the details.
 
-## How I used AI tools
+<br>
+
+<a id="how-i-used-ai-tools"></a>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/header-07-ai-tools-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/header-07-ai-tools-light.svg">
+  <img src="assets/header-07-ai-tools-light.svg" alt="How I used AI tools" width="100%">
+</picture>
 
 I used Claude Code, Anthropic's coding assistant, in VS Code. The plan and the design of the dbt models
 are mine. I brainstormed ideas with Claude along the way and asked it to write the code.
@@ -223,23 +297,39 @@ are mine. I brainstormed ideas with Claude along the way and asked it to write t
 - **The data:** it's synthetic. With real patient data, I'd only use an AI tool that's been approved
   for that.
 
-## Deliverables
+<br>
+
+<a id="deliverables"></a>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/header-08-deliverables-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/header-08-deliverables-light.svg">
+  <img src="assets/header-08-deliverables-light.svg" alt="Deliverables" width="100%">
+</picture>
 
 | What the brief asks for | Where it is |
 |---|---|
-| 1. dbt staging and mart models, with tests | [models/](models/), [tests/](tests/), [macros/](macros/), [seeds/](seeds/) and [snapshots/](snapshots/), explained in [docs/how_it_is_built.md](docs/how_it_is_built.md) |
-| 2. A reconciliation of the two numbers | [docs/reconciliation.md](docs/reconciliation.md) |
-| 2. The definition I'd use | [docs/definition.md](docs/definition.md) |
-| 3. A half-page note to the finance lead | [docs/note_to_finance_lead.md](docs/note_to_finance_lead.md) |
-| 4. What I'd do next | [docs/next_steps.md](docs/next_steps.md) |
-| 5. How to run it, the decisions I made and how I used AI tools | This README |
-| How I'd load the feeds incrementally in production | [In this README](#loading-the-feeds-incrementally-in-production), with more in [docs/production.md](docs/production.md) |
+| **1. dbt staging and mart models, with tests** | [models/](models/), [tests/](tests/), [macros/](macros/), [seeds/](seeds/) and [snapshots/](snapshots/), explained in [docs/how_it_is_built.md](docs/how_it_is_built.md) |
+| **2. A reconciliation of the two numbers** | [docs/reconciliation.md](docs/reconciliation.md) |
+| **2. The definition I'd use** | [docs/definition.md](docs/definition.md) |
+| **3. A half-page note to the finance lead** | [docs/note_to_finance_lead.md](docs/note_to_finance_lead.md) |
+| **4. What I'd do next** | [docs/next_steps.md](docs/next_steps.md) |
+| **5. How to run it, the decisions I made and how I used AI tools** | This README |
+| **How I'd load the feeds incrementally in production** | [In this README](#loading-the-feeds-incrementally-in-production), with more in [docs/production.md](docs/production.md) |
 
 Also in `docs/`: [data_issues.md](docs/data_issues.md), the known problems in the files, and
 [brief.md](docs/brief.md), the original brief, word for word. If you're reviewing, I'd start with the
 note to the finance lead, then the reconciliation and the definition.
 
-## Getting started
+<br>
+
+<a id="getting-started"></a>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/header-09-getting-started-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/header-09-getting-started-light.svg">
+  <img src="assets/header-09-getting-started-light.svg" alt="Getting started" width="100%">
+</picture>
 
 You'll need Python 3.11 or later and git. DuckDB comes with the Python packages, so there's no database
 server or cloud account to set up.
@@ -356,3 +446,11 @@ The first shows September's numbers, one per line. The second shows both bridges
   How to run it is at the top of the file.
 
 </details>
+
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/bridge-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/bridge-light.svg">
+  <img src="assets/bridge-light.svg" alt="How 369 and 234 both become 394. Finance: 369 plus 7 from bug fixes plus 18 documented after its close. Marketing: 234 plus 133 from bug fixes plus 27 from definition choices." width="100%">
+</picture>
